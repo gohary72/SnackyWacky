@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SnackyWacky</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SnackyWacky">
+<meta name="theme-color" content="#0f0f1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== THEME ===== */
+:root{
+  --bg:#0f0f1a;--surface:#1a1a2e;--surface2:#22223b;--surface3:#2d2d44;
+  --accent:#f4a261;--accent2:#e76f51;--green:#2a9d8f;--red:#e63946;
+  --blue:#4cc9f0;--purple:#b5a4ff;--text:#edf2f4;--text2:#8d99ae;
+  --border:rgba(255,255,255,0.08);--radius:16px;--shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+body.light{
+  --bg:#f0f2f5;--surface:#ffffff;--surface2:#f0f2f5;--surface3:#e4e6ea;
+  --text:#1a1a2e;--text2:#6c757d;--border:rgba(0,0,0,0.08);
+}
+
+/* ===== BASE ===== */
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:72px;overscroll-behavior:none;transition:background 0.3s,color 0.3s;}
+
+/* ===== LOADER ===== */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;}
+.loader-logo{font-size:64px;animation:logoPulse 1.5s ease-in-out infinite;}
+@keyframes logoPulse{0%,100%{transform:scale(1) rotate(0deg);}50%{transform:scale(1.12) rotate(-5deg);}}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ===== LOCK ===== */
+#lock-screen{position:fixed;inset:0;background:var(--bg);z-index:8000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;background:radial-gradient(ellipse at top,#1a1a3e 0%,var(--bg) 70%);}
+#lock-screen.show{display:flex;}
+.lock-logo{font-size:64px;margin-bottom:8px;animation:lockBounce 0.5s ease;}
+@keyframes lockBounce{0%{transform:scale(0.5);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.lock-title{font-size:26px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.lock-subtitle{font-size:13px;color:var(--text2);margin-bottom:28px;}
+.lock-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:320px;box-shadow:var(--shadow);}
+.lock-card h3{font-size:14px;font-weight:700;margin-bottom:14px;text-align:center;color:var(--text2);}
+.lock-input{width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:20px;font-family:'Cairo',sans-serif;text-align:center;letter-spacing:4px;margin-bottom:10px;transition:border-color 0.2s;}
+.lock-input:focus{outline:none;border-color:var(--accent);}
+.lock-input.shake{animation:shake 0.4s ease;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+.lock-error{color:var(--red);font-size:12px;text-align:center;margin-bottom:10px;min-height:18px;}
+.lock-btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1a2e;font-family:'Cairo',sans-serif;transition:transform 0.15s,opacity 0.15s;}
+.lock-btn:active{transform:scale(0.97);opacity:0.9;}
+
+/* ===== HEADER ===== */
+header{background:var(--surface);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);}
+header h1{font-size:20px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.header-badges{display:flex;gap:6px;align-items:center;}
+.badge{font-size:10px;padding:4px 9px;border-radius:20px;font-weight:700;cursor:pointer;transition:opacity 0.2s;}
+.badge:active{opacity:0.8;}
+.badge-green{background:var(--green);color:white;}
+.badge-purple{background:rgba(181,164,255,0.2);color:var(--purple);border:1px solid rgba(181,164,255,0.3);}
+.badge-red{background:var(--red);color:white;}
+
+/* ===== SEARCH ===== */
+.search-bar{padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);}
+.search-wrap{position:relative;display:flex;align-items:center;}
+.search-icon{position:absolute;right:12px;color:var(--text2);font-size:15px;pointer-events:none;}
+.search-input{width:100%;padding:10px 38px 10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:'Cairo',sans-serif;transition:border-color 0.2s;}
+.search-input:focus{outline:none;border-color:var(--accent);}
+
+/* ===== NAV ===== */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:68px;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:200;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text2);font-size:9px;font-weight:600;cursor:pointer;border:none;background:none;padding:6px 0;transition:color 0.2s;position:relative;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn .nav-icon{font-size:22px;line-height:1;transition:transform 0.2s;}
+.nav-btn.active .nav-icon{transform:scale(1.15);}
+.nav-lock{font-size:8px;opacity:0.4;}
+.nav-dot{position:absolute;top:8px;right:20%;width:7px;height:7px;background:var(--red);border-radius:50%;display:none;border:2px solid var(--surface);}
+.nav-dot.show{display:block;}
+
+/* ===== SCREENS ===== */
+.screen{display:none;padding:14px;max-width:800px;margin:0 auto;animation:fadeIn 0.25s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.sec-title{font-size:15px;font-weight:700;margin-bottom:12px;color:var(--text);display:flex;align-items:center;gap:8px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+
+/* ===== SUMMARY BANNER ===== */
+.summary-banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:none;}
+.summary-banner.show{display:block;}
+.summary-banner.daily{background:linear-gradient(135deg,rgba(42,157,143,0.12),rgba(76,201,240,0.08));border:1px solid rgba(42,157,143,0.2);}
+.summary-banner.weekly{background:linear-gradient(135deg,rgba(181,164,255,0.12),rgba(244,162,97,0.08));border:1px solid rgba(181,164,255,0.2);}
+.summary-banner.monthly{background:linear-gradient(135deg,rgba(244,162,97,0.12),rgba(231,111,81,0.08));border:1px solid rgba(244,162,97,0.2);}
+.summary-title{font-size:13px;font-weight:700;margin-bottom:10px;}
+.summary-title.green{color:var(--green);}
+.summary-title.purple{color:var(--purple);}
+.summary-title.orange{color:var(--accent);}
+.summary-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.summary-stat{text-align:center;}
+.summary-stat-val{font-size:17px;font-weight:900;}
+.summary-stat-lbl{font-size:10px;color:var(--text2);margin-top:2px;}
+
+/* ===== CATS ===== */
+.cats-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;scrollbar-width:none;}
+.cats-scroll::-webkit-scrollbar{display:none;}
+.cat-tab{flex-shrink:0;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:2px solid var(--border);background:var(--surface2);color:var(--text2);transition:all 0.2s;white-space:nowrap;}
+.cat-tab.active{color:#1a1a2e;}
+
+/* ===== FAVORITES ===== */
+.fav-section{margin-bottom:14px;}
+.fav-label{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.fav-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.fav-scroll::-webkit-scrollbar{display:none;}
+.fav-card{flex-shrink:0;background:linear-gradient(135deg,rgba(244,162,97,0.12),rgba(231,111,81,0.08));border:1px solid rgba(244,162,97,0.2);border-radius:14px;padding:10px 14px;cursor:pointer;transition:all 0.15s;text-align:center;min-width:76px;}
+.fav-card:active{transform:scale(0.92);}
+.fav-emoji{font-size:26px;display:block;margin-bottom:4px;}
+.fav-name{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px;}
+.fav-price{font-size:10px;color:var(--accent);font-weight:700;}
+
+/* ===== PRODUCTS GRID ===== */
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
+.product-card{background:var(--surface2);border:2px solid var(--border);border-radius:14px;padding:12px 8px;cursor:pointer;transition:all 0.15s;text-align:center;user-select:none;position:relative;overflow:hidden;}
+.product-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(244,162,97,0.05));opacity:0;transition:opacity 0.2s;}
+.product-card:active{transform:scale(0.92);}
+.product-card:active::before{opacity:1;}
+.product-card.out{opacity:0.3;pointer-events:none;}
+.prod-emoji{font-size:34px;margin-bottom:6px;display:block;}
+.prod-name{font-size:12px;font-weight:700;margin-bottom:5px;line-height:1.3;}
+.prod-price-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;display:inline-block;color:#1a1a2e;}
+.prod-stock-lbl{font-size:10px;color:var(--text2);margin-top:4px;}
+.prod-stock-lbl.low{color:var(--accent);}
+.prod-stock-lbl.out{color:var(--red);}
+.prod-expiry-lbl{font-size:9px;margin-top:2px;}
+.prod-expiry-ok{color:var(--text2);}
+.prod-expiry-warn{color:var(--accent);}
+.prod-expiry-expired{color:var(--red);}
+.fav-star{position:absolute;top:5px;right:5px;font-size:10px;}
+
+/* ===== ADD TO CART ANIMATION ===== */
+.cart-add-anim{position:fixed;font-size:24px;pointer-events:none;z-index:3000;animation:flyToCart 0.6s ease-in forwards;}
+@keyframes flyToCart{0%{transform:scale(1.2);opacity:1;}100%{transform:scale(0.2) translate(300px,300px);opacity:0;}}
+
+/* ===== CART ===== */
+.cart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.cart-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.cart-header h3{font-size:14px;font-weight:700;}
+.cart-count{background:var(--accent);color:#1a1a2e;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;transition:transform 0.2s;}
+.cart-count.bump{animation:bump 0.2s ease;}
+@keyframes bump{0%,100%{transform:scale(1);}50%{transform:scale(1.3);}}
+.cart-empty{padding:24px;text-align:center;color:var(--text2);font-size:13px;}
+.cart-item{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);animation:slideIn 0.2s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:translateX(0);}}
+.cart-item-info{flex:1;}
+.cart-item-name{font-size:13px;font-weight:600;}
+.cart-item-sub{font-size:11px;color:var(--text2);}
+.cart-qty{display:flex;align-items:center;gap:6px;}
+.qty-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;transition:background 0.15s;}
+.qty-btn:active{background:var(--accent);color:#1a1a2e;}
+.qty-num{font-size:14px;font-weight:700;min-width:22px;text-align:center;}
+.cart-footer{padding:14px;}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.total-label{color:var(--text2);font-size:13px;}
+.total-val{font-size:22px;font-weight:900;}
+.total-val.orange{color:var(--accent);}
+.total-val.green{color:var(--green);}
+
+/* ===== DISCOUNT & NOTE ===== */
+.disc-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;background:var(--surface2);border-radius:10px;padding:8px 12px;border:1px solid var(--border);}
+.disc-row label{font-size:12px;color:var(--text2);white-space:nowrap;}
+.disc-input{flex:1;background:transparent;border:none;color:var(--accent);font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;text-align:center;max-width:70px;}
+.disc-input:focus{outline:none;}
+.disc-type-btn{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-size:11px;padding:5px 9px;cursor:pointer;font-family:'Cairo',sans-serif;font-weight:700;transition:all 0.2s;}
+.disc-type-btn.active{background:var(--accent);color:#1a1a2e;border-color:var(--accent);}
+.note-row{margin-bottom:10px;}
+.note-input{width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px;font-family:'Cairo',sans-serif;transition:border-color 0.2s;}
+.note-input:focus{outline:none;border-color:var(--accent);}
+
+/* ===== CHECKOUT SUCCESS ===== */
+#checkout-success{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:600;display:none;align-items:center;justify-content:center;padding:20px;}
+#checkout-success.show{display:flex;}
+.success-card{background:var(--surface);border-radius:24px;padding:28px;width:100%;max-width:340px;text-align:center;animation:popIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275);}
+@keyframes popIn{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.success-icon{font-size:56px;margin-bottom:12px;display:block;}
+.success-total{font-size:36px;font-weight:900;color:var(--green);margin-bottom:4px;}
+.success-label{font-size:13px;color:var(--text2);margin-bottom:16px;}
+.success-items{font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.8;}
+.success-close{width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--green),#21867a);color:white;font-family:'Cairo',sans-serif;}
+
+/* ===== BUTTONS ===== */
+.btn{width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;font-family:'Cairo',sans-serif;}
+.btn:active{opacity:0.85;transform:scale(0.98);}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1a2e;}
+.btn-success{background:linear-gradient(135deg,#2a9d8f,#21867a);color:white;}
+.btn-danger{background:linear-gradient(135deg,#e63946,#c1121f);color:white;}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-purple{background:linear-gradient(135deg,#7b5ea7,#9b72cf);color:white;}
+.btn-sm{width:auto;padding:7px 14px;font-size:13px;border-radius:8px;}
+.btn-icon{width:36px;height:36px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all 0.15s;}
+.btn-icon:active{transform:scale(0.9);}
+.btn-icon-blue{background:rgba(76,201,240,0.12);color:var(--blue);}
+.btn-icon-red{background:rgba(230,57,70,0.12);color:var(--red);}
+.btn-icon-green{background:rgba(42,157,143,0.12);color:var(--green);}
+
+/* ===== FORMS ===== */
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--text2);}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:11px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:'Cairo',sans-serif;transition:border-color 0.2s;}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent);}
+.form-group select option{background:var(--surface2);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* ===== STATS ===== */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.stat-card.green::after{background:var(--green);}
+.stat-card.orange::after{background:var(--accent);}
+.stat-card.blue::after{background:var(--blue);}
+.stat-card.purple::after{background:var(--purple);}
+.stat-card.red::after{background:var(--red);}
+.stat-label{font-size:11px;color:var(--text2);margin-bottom:6px;}
+.stat-value{font-size:20px;font-weight:900;}
+.stat-value.green{color:var(--green);}
+.stat-value.orange{color:var(--accent);}
+.stat-value.blue{color:var(--blue);}
+.stat-value.purple{color:var(--purple);}
+.stat-value.red{color:var(--red);}
+
+/* ===== COMPARE ===== */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.compare-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.compare-card-title{font-size:12px;color:var(--text2);font-weight:700;margin-bottom:10px;text-align:center;}
+.compare-stat{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);}
+.compare-stat:last-child{border-bottom:none;}
+.compare-stat strong{color:var(--accent);}
+.compare-diff{font-size:12px;font-weight:700;margin-top:8px;text-align:center;padding:6px;border-radius:8px;}
+.compare-diff.up{background:rgba(42,157,143,0.15);color:var(--green);}
+.compare-diff.down{background:rgba(230,57,70,0.15);color:var(--red);}
+.compare-diff.same{background:rgba(141,153,174,0.15);color:var(--text2);}
+
+/* ===== CALENDAR ===== */
+.cal-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px;}
+.cal-quick-btns{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.cal-quick-btn{flex:1;min-width:55px;padding:7px 4px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;text-align:center;font-family:'Cairo',sans-serif;transition:all 0.2s;}
+.cal-quick-btn.active{background:var(--accent);color:#1a1a2e;border-color:var(--accent);}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-header h4{font-size:14px;font-weight:700;}
+.cal-nav-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--text);font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.cal-nav-btn:active{background:var(--accent);color:#1a1a2e;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-day-name{text-align:center;font-size:10px;color:var(--text2);font-weight:700;padding:4px 0;}
+.cal-day{text-align:center;font-size:12px;padding:6px 2px;border-radius:8px;cursor:pointer;transition:all 0.15s;border:1px solid transparent;}
+.cal-day:hover{background:var(--surface2);}
+.cal-day.today{border-color:var(--accent);color:var(--accent);font-weight:700;}
+.cal-day.selected{background:var(--accent);color:#1a1a2e;font-weight:700;}
+.cal-day.in-range{background:rgba(244,162,97,0.2);}
+.cal-day.other-month{opacity:0.3;}
+.cal-day.empty{cursor:default;}
+.cal-range-label{font-size:12px;color:var(--text2);margin-top:10px;text-align:center;}
+
+/* ===== INVENTORY ===== */
+.low-stock-alert{background:rgba(244,162,97,0.08);border:1px solid rgba(244,162,97,0.25);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:none;}
+.low-stock-alert.show{display:block;}
+.low-stock-alert-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;}
+.low-stock-alert-item{font-size:12px;color:var(--text2);padding:2px 0;}
+.expiry-alert{background:rgba(230,57,70,0.08);border:1px solid rgba(230,57,70,0.25);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:none;}
+.expiry-alert.show{display:block;}
+.expiry-alert-title{font-size:13px;font-weight:700;color:var(--red);margin-bottom:6px;}
+.inv-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px;transition:all 0.2s;}
+.inv-item-emoji{font-size:30px;flex-shrink:0;}
+.inv-item-info{flex:1;min-width:0;}
+.inv-item-name{font-size:13px;font-weight:700;}
+.inv-item-meta{font-size:11px;color:var(--text2);margin-top:2px;}
+.inv-expiry{font-size:10px;margin-top:3px;font-weight:600;}
+.inv-expiry.ok{color:var(--text2);}
+.inv-expiry.warn{color:var(--accent);}
+.inv-expiry.expired{color:var(--red);}
+.inv-stock-badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;margin-top:4px;}
+.badge-ok{background:rgba(42,157,143,0.2);color:var(--green);}
+.badge-low{background:rgba(244,162,97,0.2);color:var(--accent);}
+.badge-out{background:rgba(230,57,70,0.2);color:var(--red);}
+.badge-nostock{background:rgba(141,153,174,0.15);color:var(--text2);}
+.inv-item-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+.stock-ctrl{display:flex;align-items:center;gap:4px;}
+.stock-ctrl-btn{width:28px;height:28px;border-radius:6px;border:none;background:var(--surface2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;transition:all 0.15s;}
+.stock-ctrl-btn:active{background:var(--accent);color:#1a1a2e;}
+.stock-ctrl-num{font-size:13px;font-weight:700;min-width:32px;text-align:center;cursor:pointer;padding:4px;border-radius:6px;transition:background 0.15s;}
+.stock-ctrl-num:active{background:var(--surface2);}
+
+/* ===== PURCHASE ===== */
+.purchase-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+.purchase-item-cost{font-size:13px;font-weight:700;color:var(--red);}
+
+/* ===== ORDERS ===== */
+.order-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;transition:border-color 0.2s;}
+.order-card:hover{border-color:rgba(244,162,97,0.3);}
+.order-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.order-date{font-size:11px;color:var(--text2);}
+.order-items-txt{font-size:12px;color:var(--text);margin-bottom:4px;line-height:1.7;}
+.order-note{font-size:11px;color:var(--text2);font-style:italic;margin-bottom:4px;}
+.order-discount-txt{font-size:11px;color:var(--accent);margin-bottom:4px;}
+.order-total-txt{font-size:15px;font-weight:700;color:var(--green);}
+
+/* ===== CHART ===== */
+.chart-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.chart-lbl{font-size:11px;color:var(--text2);width:70px;text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chart-bg{flex:1;background:var(--surface2);border-radius:6px;height:20px;overflow:hidden;}
+.chart-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width 0.7s cubic-bezier(0.4,0,0.2,1);}
+.chart-val{font-size:11px;font-weight:700;color:var(--accent);width:50px;flex-shrink:0;text-align:left;}
+
+/* ===== MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:500;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:24px 24px 0 0;padding:22px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;animation:slideUp 0.3s cubic-bezier(0.4,0,0.2,1);}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.modal-close{margin-right:auto;background:var(--surface2);border:none;color:var(--text2);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+.modal-close:active{background:var(--red);color:white;}
+
+/* ===== EMOJI ===== */
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-height:150px;overflow-y:auto;margin-bottom:8px;}
+.emoji-opt{font-size:22px;padding:5px;border-radius:8px;cursor:pointer;text-align:center;transition:background 0.15s;}
+.emoji-opt:hover,.emoji-opt.selected{background:var(--surface2);}
+
+/* ===== COLOR PICKER ===== */
+.color-picker-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.color-dot{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all 0.2s;}
+.color-dot.selected{border-color:white;transform:scale(1.2);}
+
+/* ===== TOGGLE ===== */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;}
+.toggle-label{font-size:13px;}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--surface2);border-radius:24px;cursor:pointer;transition:0.3s;border:1px solid var(--border);}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:2px;top:2px;background:var(--text2);border-radius:50%;transition:0.3s;}
+.toggle input:checked+.toggle-slider{background:var(--accent);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(20px);background:white;}
+
+/* ===== CAT LIST ===== */
+.cat-row{display:flex;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid var(--border);}
+.cat-row:last-child{border-bottom:none;}
+.cat-color-dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-left:6px;flex-shrink:0;}
+.cat-row-name{font-size:13px;font-weight:600;display:flex;align-items:center;}
+.cat-row-type{font-size:11px;color:var(--text2);}
+
+/* ===== SHIFT MODAL ===== */
+.shift-summary{background:linear-gradient(135deg,rgba(181,164,255,0.1),rgba(123,94,167,0.08));border:1px solid rgba(181,164,255,0.2);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:14px;}
+.shift-total{font-size:36px;font-weight:900;color:var(--purple);}
+.shift-label{font-size:13px;color:var(--text2);margin-top:4px;}
+.shift-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.shift-stat{background:var(--surface2);border-radius:12px;padding:12px;text-align:center;}
+.shift-stat-val{font-size:18px;font-weight:700;}
+.shift-stat-lbl{font-size:11px;color:var(--text2);margin-top:2px;}
+
+/* ===== ADMIN ===== */
+.admin-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;}
+.admin-card h3{font-size:15px;font-weight:700;margin-bottom:6px;}
+.admin-card p{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6;}
+.danger-zone{border-color:rgba(230,57,70,0.25);background:rgba(230,57,70,0.03);}
+.admin-stats-row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--border);}
+.admin-stats-row:last-child{border-bottom:none;}
+.admin-stats-row strong{color:var(--accent);}
+.theme-toggle-row{display:flex;gap:10px;margin-bottom:14px;}
+.theme-btn{flex:1;padding:12px;border-radius:12px;border:2px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;text-align:center;}
+.theme-btn.active{border-color:var(--accent);color:var(--accent);}
+
+/* ===== OFFLINE ===== */
+.offline-bar{background:var(--red);color:white;text-align:center;font-size:12px;padding:6px;display:none;}
+.offline-bar.show{display:block;}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;top:76px;left:50%;transform:translateX(-50%) translateY(-10px);background:var(--surface2);color:var(--text);padding:11px 20px;border-radius:12px;font-size:13px;font-weight:700;z-index:1000;opacity:0;transition:all 0.3s;border:1px solid var(--border);white-space:nowrap;pointer-events:none;box-shadow:var(--shadow);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--red);color:var(--red);}
+.toast.warn{border-color:var(--accent);color:var(--accent);}
+
+.empty-state{text-align:center;padding:36px 20px;color:var(--text2);}
+
+/* ===== EXTRA POLISH ===== */
+/* Glowing cart count when items added */
+.cart-count.bump{animation:cartBump 0.35s cubic-bezier(0.175,0.885,0.32,1.275);}
+@keyframes cartBump{0%{transform:scale(1);}50%{transform:scale(1.5);box-shadow:0 0 12px var(--accent);}100%{transform:scale(1);}}
+
+/* Product card hover glow */
+.product-card:hover{box-shadow:0 4px 20px rgba(244,162,97,0.15);}
+
+/* Smooth cart item entry */
+@keyframes slideInCart{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+.cart-item{animation:slideInCart 0.25s ease;}
+
+/* Nav active indicator */
+.nav-btn.active::before{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--accent);border-radius:0 0 4px 4px;}
+
+/* Success screen confetti feel */
+.success-card{position:relative;overflow:hidden;}
+.success-card::before{content:'🎉';position:absolute;top:-20px;right:-20px;font-size:80px;opacity:0.08;transform:rotate(15deg);}
+.success-card::after{content:'✨';position:absolute;bottom:-20px;left:-20px;font-size:80px;opacity:0.08;transform:rotate(-15deg);}
+
+/* Stat cards hover */
+.stat-card{transition:transform 0.2s;}
+.stat-card:hover{transform:translateY(-2px);}
+
+/* Fav card pulse on out of stock */
+.fav-card.out{animation:none;filter:grayscale(1);}
+
+/* Smooth badge transition */
+.badge{transition:all 0.3s ease;}
+
+/* Input focus glow */
+.form-group input:focus,.form-group select:focus,.search-input:focus,.note-input:focus{
+  box-shadow:0 0 0 3px rgba(244,162,97,0.15);
+}
+
+/* Bottom nav items smooth */
+.nav-btn{transition:color 0.2s;}
+.nav-btn .nav-icon{transition:transform 0.2s;}
+.nav-btn.active .nav-icon{transform:scale(1.2);}
+
+/* Ripple on buttons */
+.btn{position:relative;overflow:hidden;}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0.1);opacity:0;transition:opacity 0.2s;}
+.btn:active::after{opacity:1;}
+.empty-state .ei{font-size:44px;margin-bottom:10px;}
+.empty-state p{font-size:13px;}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">☕</div>
+  <div class="spinner"></div>
+  <p style="color:var(--text2);font-size:14px;">جاري التحميل...</p>
+</div>
+
+<!-- LOCK -->
+<div id="lock-screen">
+  <div class="lock-logo">🔒</div>
+  <div class="lock-title">SnackyWacky</div>
+  <div class="lock-subtitle">ادخل الباسورد للوصول</div>
+  <div class="lock-card">
+    <h3>🔐 الباسورد</h3>
+    <input type="password" class="lock-input" id="lock-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')SW.checkPassword()">
+    <div class="lock-error" id="lock-error"></div>
+    <button class="lock-btn" onclick="SW.checkPassword()">دخول ←</button>
+    <button onclick="SW.cancelLock()" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--text2);font-family:Cairo,sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px;">إلغاء</button>
+  </div>
+</div>
+
+<!-- CHECKOUT SUCCESS -->
+<div id="checkout-success">
+  <div class="success-card">
+    <span class="success-icon">✅</span>
+    <div class="success-total" id="sc-total">0 ج</div>
+    <div class="success-label">تم البيع بنجاح!</div>
+    <div class="success-items" id="sc-items"></div>
+    <button class="success-close" onclick="document.getElementById('checkout-success').classList.remove('show')">حسناً 👍</button>
+  </div>
+</div>
+
+<div class="offline-bar" id="offline-bar">⚠️ أنت offline</div>
+
+<header>
+  <h1>☕ SnackyWacky</h1>
+  <div class="header-badges">
+    <span class="badge badge-purple" onclick="SW.openShiftModal()" id="shift-badge">⏱️ شيفت</span>
+    <span class="badge badge-green" id="conn-badge">متصل</span>
+  </div>
+</header>
+
+<!-- SEARCH -->
+<div class="search-bar" id="search-bar">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" class="search-input" id="search-input" placeholder="ابحث عن منتج..." oninput="SW.onSearch()">
+  </div>
+</div>
+
+<!-- SALES -->
+<div id="screen-sales" class="screen active">
+  <div id="daily-banner" class="summary-banner daily"></div>
+  <div id="weekly-banner" class="summary-banner weekly"></div>
+  <div id="monthly-banner" class="summary-banner monthly"></div>
+  <div id="fav-section" class="fav-section" style="display:none;">
+    <div class="fav-label">⭐ الأكثر مبيعاً</div>
+    <div class="fav-scroll" id="fav-scroll"></div>
+  </div>
+  <div class="cats-scroll" id="sales-cats"></div>
+  <div class="products-grid" id="sales-products"></div>
+  <div class="cart-card">
+    <div class="cart-header"><h3>🛒 السلة</h3><div class="cart-count" id="cart-count">0</div></div>
+    <div id="cart-body"><div class="cart-empty">اضغط على أي منتج لإضافته</div></div>
+    <div class="cart-footer">
+      <div class="total-row"><span class="total-label">الإجمالي قبل الخصم</span><span class="total-val orange"><span id="cart-subtotal">0</span> ج</span></div>
+      <div class="disc-row">
+        <label>خصم:</label>
+        <input type="number" class="disc-input" id="discount-val" value="0" min="0" oninput="SW.renderCartTotals()">
+        <button class="disc-type-btn active" id="disc-pct-btn" onclick="SW.setDiscountType('pct')">%</button>
+        <button class="disc-type-btn" id="disc-egp-btn" onclick="SW.setDiscountType('egp')">ج</button>
+      </div>
+      <div class="note-row"><input type="text" class="note-input" id="order-note" placeholder="📝 ملاحظة على الأوردر (اختياري)"></div>
+      <div class="total-row" style="margin-bottom:12px;"><span class="total-label" style="font-weight:700;color:var(--text);">الإجمالي النهائي</span><span class="total-val green"><span id="cart-total">0</span> ج</span></div>
+      <button class="btn btn-success" onclick="SW.checkout()">💵 تأكيد البيع</button>
+    </div>
+  </div>
+</div>
+
+<!-- INVENTORY -->
+<div id="screen-inventory" class="screen">
+  <div class="expiry-alert" id="expiry-alert"><div class="expiry-alert-title">⚠️ منتجات قاربت أو انتهى صلاحيتها</div><div id="expiry-alert-list"></div></div>
+  <div class="low-stock-alert" id="low-stock-alert"><div class="low-stock-alert-title">📦 تنبيه المخزون</div><div id="low-stock-list"></div></div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <button class="btn btn-primary btn-sm" onclick="SW.openProductModal()">+ منتج</button>
+    <button class="btn btn-secondary btn-sm" onclick="SW.openCatModal()">⚙️ كاتيجوريز</button>
+    <button class="btn btn-secondary btn-sm" onclick="SW.openPurchaseModal()">🛍️ شراء</button>
+  </div>
+  <div class="cats-scroll" id="inv-cats"></div>
+  <div id="inv-list"></div>
+</div>
+
+<!-- REPORTS -->
+<div id="screen-reports" class="screen">
+  <div class="cal-section">
+    <div class="cal-quick-btns">
+      <button class="cal-quick-btn active" onclick="SW.setQuick('today',this)">اليوم</button>
+      <button class="cal-quick-btn" onclick="SW.setQuick('yesterday',this)">أمس</button>
+      <button class="cal-quick-btn" onclick="SW.setQuick('week',this)">الأسبوع</button>
+      <button class="cal-quick-btn" onclick="SW.setQuick('month',this)">الشهر</button>
+      <button class="cal-quick-btn" onclick="SW.setQuick('custom',this)">تخصيص</button>
+    </div>
+    <div id="cal-wrapper" style="display:none;">
+      <div class="cal-header">
+        <button class="cal-nav-btn" onclick="SW.calNav(-1)">→</button>
+        <h4 id="cal-month-label"></h4>
+        <button class="cal-nav-btn" onclick="SW.calNav(1)">←</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-range-label" id="cal-range-label">اضغط على يوم لتحديده</div>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card green"><div class="stat-label">💰 إجمالي المبيعات</div><div class="stat-value green" id="rep-sales">0 ج</div></div>
+    <div class="stat-card orange"><div class="stat-label">🧾 عدد الفواتير</div><div class="stat-value orange" id="rep-orders">0</div></div>
+    <div class="stat-card blue"><div class="stat-label">📦 متوسط الفاتورة</div><div class="stat-value blue" id="rep-avg">0 ج</div></div>
+    <div class="stat-card purple"><div class="stat-label">🏷️ الخصومات</div><div class="stat-value purple" id="rep-disc">0 ج</div></div>
+    <div class="stat-card red"><div class="stat-label">🛍️ تكلفة المشتريات</div><div class="stat-value red" id="rep-cost">0 ج</div></div>
+    <div class="stat-card green"><div class="stat-label">📈 الربح الصافي</div><div class="stat-value green" id="rep-profit">0 ج</div></div>
+  </div>
+  <div class="sec-title">📊 مقارنة الفترات</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
+    <button class="cal-quick-btn active" id="cmp-day" onclick="SW.setCompare('day',this)" style="flex:1;">أيام</button>
+    <button class="cal-quick-btn" id="cmp-week" onclick="SW.setCompare('week',this)" style="flex:1;">أسابيع</button>
+    <button class="cal-quick-btn" id="cmp-month" onclick="SW.setCompare('month',this)" style="flex:1;">شهور</button>
+  </div>
+  <div class="compare-grid" id="compare-grid"></div>
+  <div class="sec-title">🏆 أكثر المنتجات مبيعاً</div>
+  <div class="card" id="top-chart"></div>
+  <div class="sec-title" style="margin-top:14px;">🧾 سجل الفواتير</div>
+  <div id="orders-log"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;">
+    <button class="btn btn-secondary" onclick="SW.exportExcel()" style="flex:1;">📊 Excel</button>
+    <button class="btn btn-secondary" onclick="SW.exportPDF()" style="flex:1;">📄 PDF</button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="screen-admin" class="screen">
+  <div class="sec-title">⚙️ الإدارة والإعدادات</div>
+  <div class="admin-card">
+    <h3>🌙 المظهر</h3>
+    <p>اختار الوضع اللي يريحك.</p>
+    <div class="theme-toggle-row">
+      <button class="theme-btn active" id="theme-dark-btn" onclick="SW.setTheme('dark')">🌙 داكن</button>
+      <button class="theme-btn" id="theme-light-btn" onclick="SW.setTheme('light')">☀️ فاتح</button>
+    </div>
+  </div>
+  <div class="admin-card">
+    <h3>🔑 تغيير الباسورد</h3>
+    <p>غير باسورد الدخول للشاشات المحمية.</p>
+    <div class="form-group"><label>الباسورد الحالي</label><input type="password" id="old-pass" placeholder="الباسورد الحالي"></div>
+    <div class="form-group"><label>الباسورد الجديد</label><input type="password" id="new-pass" placeholder="4 أحرف على الأقل"></div>
+    <div class="form-group"><label>تأكيد الباسورد</label><input type="password" id="confirm-pass" placeholder="أعد كتابة الباسورد"></div>
+    <button class="btn btn-primary" onclick="SW.changePassword()">💾 حفظ الباسورد</button>
+  </div>
+  <div class="admin-card">
+    <h3>💾 نسخة احتياطية</h3>
+    <p>نزّل كل بياناتك — المنتجات والفواتير والكاتيجوريز — على جهازك.</p>
+    <button class="btn btn-secondary" onclick="SW.exportBackup()">📥 تنزيل نسخة احتياطية</button>
+  </div>
+  <div class="admin-card">
+    <h3>📊 إحصائيات عامة</h3>
+    <div id="admin-stats"></div>
+  </div>
+  <div class="admin-card danger-zone">
+    <h3>🗑️ حذف كل الفواتير</h3>
+    <p>بيحذف سجل المبيعات فقط. المنتجات والمخزن بيفضلوا.</p>
+    <button class="btn btn-danger" onclick="SW.adminClearOrders()">حذف كل الفواتير</button>
+  </div>
+  <div class="admin-card danger-zone">
+    <h3>🔄 إعادة ضبط المخزون</h3>
+    <p>بيرجع كميات المخزون لأصفار.</p>
+    <button class="btn btn-danger" onclick="SW.adminResetStock()">إعادة ضبط المخزون</button>
+  </div>
+  <div class="admin-card danger-zone">
+    <h3>💣 تصفير كامل</h3>
+    <p>بيمسح كل حاجة ويرجع التطبيق للبداية.</p>
+    <button class="btn btn-danger" onclick="SW.adminFullReset()">تصفير كامل للنظام</button>
+  </div>
+  <button class="btn btn-secondary" style="margin-top:8px;" onclick="SW.lockAll()">🔒 قفل الشاشات الآن</button>
+</div>
+
+<!-- NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="SW.switchScreen('sales',this)" id="nav-sales"><span class="nav-icon">🛒</span>البيع</button>
+  <button class="nav-btn" onclick="SW.navProtected('inventory',this)"><span class="nav-icon">📦</span>المخزن<span class="nav-lock">🔒</span><div class="nav-dot" id="inv-dot"></div></button>
+  <button class="nav-btn" onclick="SW.navProtected('reports',this)"><span class="nav-icon">📊</span>التقارير<span class="nav-lock">🔒</span></button>
+  <button class="nav-btn" onclick="SW.navProtected('admin',this)"><span class="nav-icon">⚙️</span>الإدارة<span class="nav-lock">🔒</span></button>
+</nav>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-title"><button class="modal-close" onclick="SW.closeModal('product-modal')">✕</button><span id="prod-modal-title">منتج جديد</span></div>
+    <div class="form-group"><label>اختار إيموجي</label><div class="emoji-grid" id="emoji-grid"></div><input type="hidden" id="prod-emoji" value="🍔"></div>
+    <div class="form-group"><label>اسم المنتج</label><input type="text" id="prod-name" placeholder="مثال: بيبسي كانز"></div>
+    <div class="form-row">
+      <div class="form-group"><label>سعر البيع (ج)</label><input type="number" id="prod-price" placeholder="0" inputmode="decimal"></div>
+      <div class="form-group"><label>سعر الشراء (ج)</label><input type="number" id="prod-cost" placeholder="0" inputmode="decimal"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>الكاتيجوري</label><select id="prod-cat" onchange="SW.onProdCatChange()"></select></div>
+      <div class="form-group" id="stock-group"><label>الكمية</label><input type="number" id="prod-stock" placeholder="0" inputmode="numeric"></div>
+    </div>
+    <div class="form-group" id="alert-group"><label>تنبيه عند وصول الكمية لـ</label><input type="number" id="prod-alert-qty" placeholder="مثال: 5" inputmode="numeric"></div>
+    <div class="form-group"><label>تاريخ انتهاء الصلاحية (اختياري)</label><input type="date" id="prod-expiry"></div>
+    <div class="form-group"><div class="toggle-row"><span class="toggle-label">⭐ أضفه للمفضلة</span><label class="toggle"><input type="checkbox" id="prod-fav"><span class="toggle-slider"></span></label></div></div>
+    <input type="hidden" id="prod-edit-id">
+    <button class="btn btn-primary" onclick="SW.saveProduct()">💾 حفظ المنتج</button>
+  </div>
+</div>
+
+<!-- CATEGORY MODAL -->
+<div class="modal-overlay" id="cat-modal">
+  <div class="modal">
+    <div class="modal-title"><button class="modal-close" onclick="SW.closeModal('cat-modal')">✕</button><span>إدارة الكاتيجوريز</span></div>
+    <div class="form-group"><label>اسم الكاتيجوري</label><input type="text" id="cat-name" placeholder="مثال: مشروبات"></div>
+    <div class="form-group">
+      <label>اللون</label>
+      <div class="color-picker-row" id="color-picker">
+        <div class="color-dot selected" style="background:#f4a261;" data-color="#f4a261" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#2a9d8f;" data-color="#2a9d8f" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#e63946;" data-color="#e63946" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#4cc9f0;" data-color="#4cc9f0" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#b5a4ff;" data-color="#b5a4ff" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#f72585;" data-color="#f72585" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#4361ee;" data-color="#4361ee" onclick="SW.selectColor(this)"></div>
+        <div class="color-dot" style="background:#7cb518;" data-color="#7cb518" onclick="SW.selectColor(this)"></div>
+      </div>
+      <input type="hidden" id="cat-color" value="#f4a261">
+    </div>
+    <div class="form-group"><div class="toggle-row"><span class="toggle-label">فيها مخزون (ستوك)</span><label class="toggle"><input type="checkbox" id="cat-has-stock" checked><span class="toggle-slider"></span></label></div></div>
+    <button class="btn btn-primary" onclick="SW.saveCategory()" style="margin-bottom:16px;">+ إضافة</button>
+    <div class="divider"></div>
+    <div id="cats-list"></div>
+  </div>
+</div>
+
+<!-- PURCHASE MODAL -->
+<div class="modal-overlay" id="purchase-modal">
+  <div class="modal">
+    <div class="modal-title"><button class="modal-close" onclick="SW.closeModal('purchase-modal')">✕</button><span>🛍️ تسجيل شراء بضاعة</span></div>
+    <div class="form-group"><label>المنتج</label><select id="purchase-prod"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label>الكمية المشتراة</label><input type="number" id="purchase-qty" placeholder="0" inputmode="numeric"></div>
+      <div class="form-group"><label>التكلفة الإجمالية (ج)</label><input type="number" id="purchase-cost" placeholder="0" inputmode="decimal"></div>
+    </div>
+    <button class="btn btn-primary" onclick="SW.savePurchase()">💾 تسجيل الشراء</button>
+    <div class="divider"></div>
+    <div id="purchase-log"></div>
+  </div>
+</div>
+
+<!-- STOCK MODAL -->
+<div class="modal-overlay" id="stock-modal">
+  <div class="modal">
+    <div class="modal-title"><button class="modal-close" onclick="SW.closeModal('stock-modal')">✕</button><span id="stock-modal-title">تعديل الكمية</span></div>
+    <div class="form-group"><label>الكمية الجديدة</label><input type="number" id="stock-new-val" inputmode="numeric" placeholder="0"></div>
+    <input type="hidden" id="stock-edit-id">
+    <button class="btn btn-primary" onclick="SW.saveStockDirect()">💾 حفظ</button>
+  </div>
+</div>
+
+<!-- SHIFT MODAL -->
+<div class="modal-overlay" id="shift-modal">
+  <div class="modal">
+    <div class="modal-title"><button class="modal-close" onclick="SW.closeModal('shift-modal')">✕</button><span>⏱️ الشيفت</span></div>
+    <!-- Start View -->
+    <div id="shift-start-view">
+      <div style="text-align:center;padding:20px 0;">
+        <div style="font-size:56px;margin-bottom:12px;">🚀</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px;">ابدأ شيفت جديد</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:24px;">لما تبدأ الشيفت هيتسجل كل المبيعات اللي بتعملها</div>
+        <button class="btn btn-success" onclick="SW.startShift()">▶️ ابدأ الشيفت</button>
+      </div>
+    </div>
+    <!-- Active View -->
+    <div id="shift-active-view" style="display:none;">
+      <div class="shift-summary">
+        <div style="font-size:40px;margin-bottom:8px;">💰</div>
+        <div class="shift-total" id="shift-total">0 ج</div>
+        <div class="shift-label">إجمالي مبيعات الشيفت</div>
+      </div>
+      <div class="shift-stat-grid">
+        <div class="shift-stat"><div class="shift-stat-val orange" id="shift-orders">0</div><div class="shift-stat-lbl">فواتير</div></div>
+        <div class="shift-stat"><div class="shift-stat-val blue" id="shift-avg">0 ج</div><div class="shift-stat-lbl">متوسط</div></div>
+        <div class="shift-stat"><div class="shift-stat-val purple" id="shift-disc">0 ج</div><div class="shift-stat-lbl">خصومات</div></div>
+        <div class="shift-stat"><div class="shift-stat-val green" id="shift-top" style="font-size:13px;">—</div><div class="shift-stat-lbl">أكتر منتج</div></div>
+      </div>
+      <div id="shift-time" style="font-size:12px;color:var(--text2);text-align:center;margin-bottom:14px;"></div>
+      <button class="btn btn-danger" onclick="SW.endShift()">🔚 إنهاء الشيفت</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>
